@@ -36,22 +36,18 @@ int main()
             uchar value_d  = grayscale(m_in, x,   y+1);
             uchar value_dr = grayscale(m_in, x+1, y+1);
 
+
             // KERNEL
-            // -2 -1 0
-            // -1  1 1
-            //  0  1 2
             int k[9] = {
               1,0,0,
               0,0,0,
-              0,0,-1};
+              0,0,-1
+            };
 
-            // m_out.at<uchar>(y,x) = (307*R + 604*G + 113*B)/1024;
             uchar value_out = k[0]*value_ul +  k[1]*value_u + k[2]*value_ur + 
                               k[3]*value_l  +  k[4]*value   + k[5]*value_r +
-                              k[6]*value_d  +  k[7]*value_d + k[8]*value_dr;
+                              k[6]*value_dl +  k[7]*value_d + k[8]*value_dr;
             value_out += 128;
-            // if (value_out > 255) value_out = 255;
-            // if (value_out < 0) value_out = 0;
             m_out.at<uchar>(y,x) = value_out;
 
         }
