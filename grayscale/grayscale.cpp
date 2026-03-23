@@ -25,7 +25,7 @@ int main()
     }
 
   
-  cv::imwrite( "out2.jpg", m_out );
+  cv::imwrite( "out.jpg", m_out );
   
   return 0;
 }

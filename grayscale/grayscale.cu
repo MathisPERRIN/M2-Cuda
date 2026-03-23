@@ -19,9 +19,6 @@ __global__ void grayscale( unsigned char* mat, unsigned char*rgb)
   )/1024;
 }
 
-// Compil : nvcc grayscale.cu -o grayscale-cu `pkg-config --cflags --libs opencv4`
-
-
 int main()
 {
   cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED );

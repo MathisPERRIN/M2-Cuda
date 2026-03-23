@@ -14,4 +14,4 @@ all: grayscale grayscale-cu
 .PHONY: clean
 
 clean:
-	rm grayscale grayscale-cus
+	rm out out-cu
