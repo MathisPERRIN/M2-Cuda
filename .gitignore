@@ -4,3 +4,6 @@
 *.ptx
 *.cubin
 *.fatbin
+*.jpg
+out
+out-cu
