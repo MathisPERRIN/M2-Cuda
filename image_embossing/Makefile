@@ -3,13 +3,13 @@ CXXFLAGS=-O3 -march=native -I/usr/include/opencv4/
 NVFLAGS=-O3 -I/usr/include/opencv4/ -ccbin g++
 LDLIBS=`pkg-config --libs opencv4`
 
-emb: emb.cpp
+main: main.cpp
 	$(CXX) $(CXXFLAGS) -o out $< $(LDLIBS)
 
-emb-cu: emb.cu
+main-cu: main.cu
 	nvcc $(NVFLAGS) -o out-cu $< $(LDLIBS)
 
-all: emb emb-cu
+all: main main-cu
 
 .PHONY: clean
 
