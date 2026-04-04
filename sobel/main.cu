@@ -18,21 +18,38 @@ __global__ void grayscale( unsigned char* mat, unsigned char*rgb)
   )/1024;
 }
 
-__global__ void emboss( unsigned char* mat, unsigned char*mat_out, int row_size)
+__global__ void sobel_x( unsigned char* mat, int*mat_out, int row_size)
 {
   auto tid = threadIdx.x;
   auto tbdim = blockDim.x;
   auto tbid = blockIdx.x;
 
   int x = tbdim * tbid + tid;
-  int x_u = x - row_size;
-  int x_d = x + row_size;
+  int x_u  = x - row_size;
+  int x_d  = x + row_size;
 
   // KERNEL
-  // 1,0,0,
+  // -1,-2,-1,
   // 0,0,0,
-  // 0,0,-1
-  mat_out[x] = mat[x_u - 1] - mat[x_d + 1] + 128;
+  // 1,2,1
+  mat_out[x] = mat[x_d - 1] + 2*mat[x_d] + mat[x_d + 1] - mat[x_u - 1] - 2*mat[x_u] - mat[x_u + 1];
+}
+
+__global__ void sobel_y( unsigned char* mat, int*mat_out, int row_size)
+{
+  auto tid = threadIdx.x;
+  auto tbdim = blockDim.x;
+  auto tbid = blockIdx.x;
+
+  int x = tbdim * tbid + tid;
+  int x_u  = x - row_size;
+  int x_d  = x + row_size;
+
+  // KERNEL
+  // -1,-2,-1,
+  // 0,0,0,
+  // 1,2,1
+  mat_out[x] = mat[x_d - 1] + 2*mat[x_d] + mat[x_d + 1] - mat[x_u - 1] - 2*mat[x_u] - mat[x_u + 1];
 }
 
 int main()
