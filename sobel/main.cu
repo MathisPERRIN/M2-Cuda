@@ -29,10 +29,10 @@ __global__ void sobel_x( unsigned char* mat, int*mat_out, int row_size)
   int x_d  = x + row_size;
 
   // KERNEL
-  // -1,-2,-1,
-  // 0,0,0,
-  // 1,2,1
-  mat_out[x] = mat[x_d - 1] + 2*mat[x_d] + mat[x_d + 1] - mat[x_u - 1] - 2*mat[x_u] - mat[x_u + 1];
+  // -1,0,1,
+  // -2,0,2,
+  // -1,0,1
+  mat_out[x] = mat[x_u + 1] + 2*mat[x + 1] + mat[x_d + 1] - mat[x_u - 1] - 2*mat[x - 1] - mat[x_d - 1];
 }
 
 __global__ void sobel_y( unsigned char* mat, int*mat_out, int row_size)
@@ -52,6 +52,18 @@ __global__ void sobel_y( unsigned char* mat, int*mat_out, int row_size)
   mat_out[x] = mat[x_d - 1] + 2*mat[x_d] + mat[x_d + 1] - mat[x_u - 1] - 2*mat[x_u] - mat[x_u + 1];
 }
 
+__global__ void final_op( int* mat_x, int* mat_y, unsigned char*mat_out, int row_size)
+{
+  auto tid = threadIdx.x;
+  auto tbdim = blockDim.x;
+  auto tbid = blockIdx.x;
+
+  int x = tbdim * tbid + tid;
+
+  int sum = sqrtf(powf(mat_x[x],2) + powf(mat_y[x],2));
+  mat_out[x] = (unsigned char)fminf(sum, 255);;
+}
+
 int main()
 {
   cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED );
@@ -61,38 +73,38 @@ int main()
   
   size_t const rows = m_in.rows;
   size_t const cols = m_in.cols;
-  cout << "m_in.rows" << m_in.rows << endl;
-  cout << "m_in.cols" << m_in.cols << endl;
   size_t const size = rows * cols;
 
   cudaDeviceProp prop;
   cudaGetDeviceProperties(&prop, 0);
 
   std::vector< unsigned char > g( size );
+  std::vector< int  > g_int( size );
   unsigned char* mat = nullptr;
   unsigned char* mat_out = nullptr;
+  int* mat_temp_x = nullptr;
+  int* mat_temp_y = nullptr;
   cudaMalloc( &mat, g.size() * sizeof( unsigned char ) );
   cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );
+  cudaMalloc( &mat_temp_x, g.size() * sizeof( int ) );
+  cudaMalloc( &mat_temp_y, g.size() * sizeof( int ) );
   cudaMalloc( &mat_out, g.size() * sizeof( unsigned char ) );
   cudaMemcpy(mat, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
   cudaMemcpy(mat_out, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
+  cudaMemcpy(mat_temp_x, g_int.data(), g_int.size() * sizeof( int ), cudaMemcpyHostToDevice );
+  cudaMemcpy(mat_temp_y, g_int.data(), g_int.size() * sizeof( int ), cudaMemcpyHostToDevice );
   cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
 
   cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
 
-  float grid = 0;
-  float block = size;
-  while (block > prop.maxThreadsPerBlock)
-  {
-    block -= prop.maxThreadsPerBlock;
-    grid++;
-  }
+  int block = prop.maxThreadsPerBlock;  // ex: 1024
+  int grid  = (size + block - 1) / block;
   
   grayscale<<<grid,block>>>(mat,rgb_c);
 
-
-
-  emboss<<<grid,block>>>(mat,mat_out, m_in.cols);
+  sobel_x<<<grid,block>>>(mat,mat_temp_x, m_in.cols);
+  sobel_y<<<grid,block>>>(mat,mat_temp_y, m_in.cols);
+  final_op<<<grid,block>>>(mat_temp_x, mat_temp_y, mat_out, m_in.cols);
 
   cudaMemcpy(g.data(), mat_out, g.size() * sizeof( unsigned char ), cudaMemcpyDeviceToHost );
   
