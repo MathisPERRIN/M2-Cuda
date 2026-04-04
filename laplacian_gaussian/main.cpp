@@ -38,10 +38,10 @@ int main()
 
 
             // KERNEL
-            int k[9] = {
-              1,0,0,
-              0,0,0,
-              0,0,-1
+            float k[9] = {
+              0,-1,0,
+              -1,4.5,-1,
+              0,-1,0
             };
 
             uchar value_out = k[0]*value_ul +  k[1]*value_u + k[2]*value_ur + 
