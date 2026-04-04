@@ -20,21 +20,34 @@ int main()
   std::vector< unsigned char > g( m_in.rows * m_in.cols );
   cv::Mat m_out( m_in.rows, m_in.cols, CV_8UC1, g.data() );
 
+  // Grayscale
+  for(int y = 0; y < m_in.rows; y++)
+    {
+
+        for(int x = 0; x < m_in.cols; x++)
+        {
+            uchar value    = grayscale(m_in, x,   y);
+            m_out.at<uchar>(y,x) = value;
+
+        }
+    }
+
+  // LoG
   for(int y = 0; y < m_in.rows; y++)
     {
 
         for(int x = 0; x < m_in.cols; x++)
         {
             
-            uchar value_ul = grayscale(m_in, x-1, y-1);
-            uchar value_u  = grayscale(m_in, x,   y-1);
-            uchar value_ur = grayscale(m_in, x+1, y-1);
-            uchar value_l  = grayscale(m_in, x-1, y);
-            uchar value    = grayscale(m_in, x,   y);
-            uchar value_r  = grayscale(m_in, x+1, y);
-            uchar value_dl = grayscale(m_in, x-1, y+1);
-            uchar value_d  = grayscale(m_in, x,   y+1);
-            uchar value_dr = grayscale(m_in, x+1, y+1);
+            uchar value_ul = m_in.at<cv::Vec3b>(m_in, x-1, y-1);
+            uchar value_u  = m_in.at<cv::Vec3b>(m_in, x,   y-1);
+            uchar value_ur = m_in.at<cv::Vec3b>(m_in, x+1, y-1);
+            uchar value_l  = m_in.at<cv::Vec3b>(m_in, x-1, y);
+            uchar value    = m_in.at<cv::Vec3b>(m_in, x,   y);
+            uchar value_r  = m_in.at<cv::Vec3b>(m_in, x+1, y);
+            uchar value_dl = m_in.at<cv::Vec3b>(m_in, x-1, y+1);
+            uchar value_d  = m_in.at<cv::Vec3b>(m_in, x,   y+1);
+            uchar value_dr = m_in.at<cv::Vec3b>(m_in, x+1, y+1);
 
 
             // KERNEL

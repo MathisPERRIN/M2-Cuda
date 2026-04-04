@@ -73,8 +73,6 @@ int main()
   
   grayscale<<<grid,block>>>(mat,rgb_c);
 
-
-
   emboss<<<grid,block>>>(mat,mat_out, m_in.cols);
 
   cudaMemcpy(g.data(), mat_out, g.size() * sizeof( unsigned char ), cudaMemcpyDeviceToHost );
