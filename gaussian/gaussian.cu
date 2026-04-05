@@ -149,7 +149,7 @@ int main()
   cudaEventRecord(stop, 0);
   cudaEventSynchronize(stop);
   cudaEventElapsedTime(&elapsed_time, start, stop);
-  std::cout << "Timing (ms) = " << elapsed_time << " ";
+  std::cout /* << "Timing (ms) = " */ << elapsed_time << " ";
   std::cout << std::endl;
 
   cv::imwrite("out_cu.jpg", m_out);
