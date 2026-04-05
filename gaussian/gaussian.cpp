@@ -55,7 +55,7 @@ int main()
   int kernel_size = KERNEL_SIZE;
   float sigma = SIGMA;
 
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED);
 
   // Kernel
   float kernel[kernel_size];
@@ -101,7 +101,6 @@ int main()
     }
   }
 
-  std::cout << "ok here" << std::endl;
   cv::imwrite("out.jpg", m_out);
 
   return 0;

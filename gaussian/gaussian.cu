@@ -66,7 +66,7 @@ __global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, in
       for (int i = 0; i < kernel_size; i++)
       {
         value_out += kernel_c[i] * m_in_c[(y * cols + (x - shift + i)) * channels + c];
-        printf("%d %d \n", (y * cols + (x - shift + i)) * channels + c), m_in_c[(y * cols + (x - shift + i)) * channels + c];
+        // printf("%d %d \n", (y * cols + (x - shift + i)) * channels + c), m_in_c[(y * cols + (x - shift + i)) * channels + c];
       }
       m_temp_c[(y * cols + (x - shift)) * channels + c] = min(max(value_out, 0.0f), 255.0f);
     }
@@ -129,7 +129,7 @@ int main()
   int w = (m_in.cols - 2 * shift) * m_in.channels();
   int h = m_in.rows * m_in.channels();
   dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y); // No need for full starting image since no work done on borders
-  printf("(%d, %d) x (%d, %d)", block.x, block.y, grid.x, grid.y);
+  // printf("(%d, %d) x (%d, %d)", block.x, block.y, grid.x, grid.y);
   cudaEvent_t start, stop;
   float elapsed_time;
   cudaEventCreate(&start);
