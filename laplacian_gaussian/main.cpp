@@ -3,6 +3,50 @@
 #include <vector>
 #include <chrono>
 
+int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
+{
+  float base[size];
+  int start = -(size - 1) / 2;
+  for (int i = 0; i < size; i++)
+  {
+    base[i] = (start + i) * (start + i);
+    base[i] = exp(-base[i] / (2 * sigma * sigma));
+  }
+  float sum = 0;
+  switch (dim)
+  {
+  case 1:
+    for (int i = 0; i < size; i++)
+    {
+      sum += base[i];
+    }
+    for (int i = 0; i < size; i++)
+    {
+      out_kernel[i] = base[i] / sum;
+    }
+    break;
+  case 2:
+  default:
+    for (int i = 0; i < size; i++)
+    {
+      for (int j = 0; j < size; j++)
+      {
+        out_kernel[i * size + j] = base[i] * base[j];
+        sum += out_kernel[i * size + j];
+      }
+    }
+    for (int i = 0; i < size; i++)
+    {
+      for (int j = 0; j < size; j++)
+      {
+        out_kernel[i * size + j] /= sum;
+      }
+    }
+    break;
+  }
+  return 0;
+}
+
 uchar grayscale(cv::Mat m_in, int x, int y)
 {
   uchar R = m_in.at<cv::Vec3b>(y, x)[0];
