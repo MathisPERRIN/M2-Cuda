@@ -44,8 +44,6 @@ int main()
   
   size_t const rows = m_in.rows;
   size_t const cols = m_in.cols;
-  cout << "m_in.rows" << m_in.rows << endl;
-  cout << "m_in.cols" << m_in.cols << endl;
   size_t const size = rows * cols;
 
   cudaDeviceProp prop;
@@ -58,7 +56,6 @@ int main()
   cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );
   cudaMalloc( &mat_out, g.size() * sizeof( unsigned char ) );
   cudaMemcpy(mat, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
-  cudaMemcpy(mat_out, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
   cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
 
   cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
