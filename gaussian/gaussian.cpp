@@ -46,8 +46,8 @@ int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
   return 0;
 }
 
-#define KERNEL_SIZE 5
-#define SIGMA 2.5
+#define KERNEL_SIZE 9
+#define SIGMA 5
 
 int main()
 {
@@ -64,7 +64,6 @@ int main()
   uchar tmp;
   cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
   cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
-  std::cout << "ok here" << std::endl;
 
   // Gaussian X
   for (int y = 0; y < m_in.rows; y++)
@@ -73,17 +72,17 @@ int main()
     {
       for (int c = 0; c < m_in.channels(); c++)
       {
-        int value_out = 0;
-        for (int i = -shift; i < shift; i++)
+        float value_out = 0;
+        for (int i = 0; i < kernel_size; i++)
         {
-          value_out += kernel[i] * m_in.at<cv::Vec3b>(y, x + i)[c];
+          value_out += kernel[i] * (float)m_in.at<cv::Vec3b>(y, x - shift + i)[c];
         }
-        m_temp.at<cv::Vec3b>(y, x - shift)[c] = value_out;
+        m_temp.at<cv::Vec3b>(y, x - shift)[c] = cv::saturate_cast<uchar>(value_out);
       }
     }
   }
 
-  std::cout << "ok here" << std::endl;
+  cv::imwrite("temp.jpg", m_temp);
 
   // Gaussian Y
   for (int y = shift; y < m_temp.rows - shift; y++)
@@ -92,27 +91,18 @@ int main()
     {
       for (int c = 0; c < m_temp.channels(); c++)
       {
-        int value_out = 0;
-        for (int i = -shift; i < shift; i++)
+        float value_out = 0;
+        for (int i = 0; i < kernel_size; i++)
         {
           value_out += kernel[i] * m_temp.at<cv::Vec3b>(y + i, x)[c];
         }
-        m_out.at<cv::Vec3b>(y - shift, x)[c] = value_out;
+        m_out.at<cv::Vec3b>(y - shift, x)[c] = cv::saturate_cast<uchar>(value_out);
       }
     }
   }
 
-  double minVal, maxVal;
-  cv::minMaxLoc(m_in, &minVal, &maxVal);
-  std::cout << minVal << " " << maxVal << std::endl;
-  cv::minMaxLoc(m_temp, &minVal, &maxVal);
-  std::cout << minVal << " " << maxVal << std::endl;
-  cv::minMaxLoc(m_out, &minVal, &maxVal);
-  std::cout << minVal << " " << maxVal << std::endl;
-
   std::cout << "ok here" << std::endl;
   cv::imwrite("out.jpg", m_out);
-  std::cout << "ok here" << std::endl;
 
   return 0;
 }
