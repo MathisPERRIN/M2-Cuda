@@ -100,7 +100,7 @@ int main()
   int kernel_size = KERNEL_SIZE;
   float sigma = SIGMA;
 
-  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED);
 
   // Kernel -> Not doing it on GPU since there's a sum of all elements in the middle and it's smol and it's a one-time cost
   float kernel[kernel_size];
@@ -142,8 +142,7 @@ int main()
   cudaEventRecord(stop, 0);
   cudaEventSynchronize(stop);
   cudaEventElapsedTime(&elapsed_time, start, stop);
-  std::cout << "Timing (ms) = " << elapsed_time << " ";
-  std::cout << std::endl;
+  std::cout << elapsed_time << "\n" << std::endl;
   // Profit
   cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
   cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);

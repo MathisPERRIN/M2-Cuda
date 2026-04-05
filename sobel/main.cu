@@ -66,7 +66,7 @@ __global__ void final_op( int* mat_x, int* mat_y, unsigned char*mat_out, int row
 
 int main()
 {
-  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 
@@ -84,6 +84,22 @@ int main()
   unsigned char* mat_out = nullptr;
   int* mat_temp_x = nullptr;
   int* mat_temp_y = nullptr;
+
+  cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
+
+  int block = prop.maxThreadsPerBlock;  // ex: 1024
+  int grid  = (size + block - 1) / block;
+
+  // Init chrono
+  cudaEvent_t start, stop;
+  float elapsed_time;
+  cudaEventCreate(&start);
+  cudaEventCreate(&stop);
+  
+  // Debut chrono
+  cudaEventRecord(start, 0);
+
+
   cudaMalloc( &mat, g.size() * sizeof( unsigned char ) );
   cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );
   cudaMalloc( &mat_temp_x, g.size() * sizeof( int ) );
@@ -93,18 +109,22 @@ int main()
   cudaMemcpy(mat, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
   cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
 
-  cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
+  
 
-  int block = prop.maxThreadsPerBlock;  // ex: 1024
-  int grid  = (size + block - 1) / block;
   
   grayscale<<<grid,block>>>(mat,rgb_c);
 
   sobel_x<<<grid,block>>>(mat,mat_temp_x, m_in.cols);
   sobel_y<<<grid,block>>>(mat,mat_temp_y, m_in.cols);
   final_op<<<grid,block>>>(mat_temp_x, mat_temp_y, mat_out, m_in.cols);
-
+  
   cudaMemcpy(g.data(), mat_out, g.size() * sizeof( unsigned char ), cudaMemcpyDeviceToHost );
+
+  // Fin chrono
+  cudaEventRecord(stop, 0);
+  cudaEventSynchronize(stop);
+  cudaEventElapsedTime(&elapsed_time, start, stop);
+  std::cout << elapsed_time << "\n" << std::endl;
   
   cv::imwrite( "out_cu.jpg", m_out );
   

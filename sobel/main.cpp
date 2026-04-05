@@ -1,7 +1,6 @@
 using namespace std;
 #include <opencv2/opencv.hpp>
 #include <vector>
-#include <chrono>
 
 uchar grayscale(cv::Mat m_in, int x, int y)
 {
@@ -15,17 +14,18 @@ uchar grayscale(cv::Mat m_in, int x, int y)
 
 int main()
 {
-  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED);
   auto rgb = m_in.data;
 
   std::vector<unsigned char> g(m_in.rows * m_in.cols);
-  std::vector<unsigned char> g_gray(m_in.rows * m_in.cols);
-  std::vector<unsigned char> g_temp_x(m_in.rows * m_in.cols);
-  std::vector<unsigned char> g_temp_y(m_in.rows * m_in.cols);
+
+  // Début chrono
+  auto start = std::chrono::system_clock::now();
+
   cv::Mat m_out(m_in.rows, m_in.cols, CV_8UC1, g.data());
-  cv::Mat m_gray(m_in.rows, m_in.cols, CV_8UC1, g_gray.data());
-  cv::Mat m_temp_x(m_in.rows, m_in.cols, CV_32SC1, cv::Scalar(0));
-  cv::Mat m_temp_y(m_in.rows, m_in.cols, CV_32SC1, cv::Scalar(0));
+  cv::Mat m_gray(m_in.rows, m_in.cols, CV_8UC1);
+  cv::Mat m_temp_x(m_in.rows, m_in.cols, CV_32SC1);
+  cv::Mat m_temp_y(m_in.rows, m_in.cols, CV_32SC1);
 
   // Grayscale
   for (int y = 0; y < m_in.rows; y++)
@@ -98,7 +98,7 @@ int main()
     }
   }
 
-  // Magnitude finale
+  // Calcul final
   for (int y = 1; y < m_gray.rows - 1; y++)
   {
     for (int x = 1; x < m_gray.cols - 1; x++)
@@ -106,10 +106,17 @@ int main()
       int gx = m_temp_x.at<int>(y, x);
       int gy = m_temp_y.at<int>(y, x);
 
-      int mag = sqrt((gx * gx + gy * gy));
-      m_out.at<uchar>(y, x) = (uchar)std::min(mag, 255);
+      int value_out = sqrt((gx * gx + gy * gy));
+      m_out.at<uchar>(y, x) = (uchar)std::min(value_out, 255);
     }
   }
+
+  // Fin chrono
+  auto end = std::chrono::system_clock::now();
+  auto elapsed = end - start;
+  float elapsed_float = (float)elapsed.count();
+  std::cout << elapsed_float/1000000 << '\n';
+
 
   cv::imwrite("out.jpg", m_out);
 

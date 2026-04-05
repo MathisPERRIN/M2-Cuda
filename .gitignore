@@ -12,3 +12,4 @@ sobel/*.jpg
 out
 out-cu
 .vscode
+test.txt

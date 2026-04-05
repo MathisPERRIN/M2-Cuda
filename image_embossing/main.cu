@@ -37,7 +37,7 @@ __global__ void emboss( unsigned char* mat, unsigned char*mat_out, int row_size)
 
 int main()
 {
-  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 
@@ -52,13 +52,23 @@ int main()
   std::vector< unsigned char > g( size );
   unsigned char* mat = nullptr;
   unsigned char* mat_out = nullptr;
+
+  // Init chrono
+  cudaEvent_t start, stop;
+  float elapsed_time;
+  cudaEventCreate(&start);
+  cudaEventCreate(&stop);
+  cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
+  
+  // Debut chrono
+  cudaEventRecord(start, 0);
+
   cudaMalloc( &mat, g.size() * sizeof( unsigned char ) );
   cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );
   cudaMalloc( &mat_out, g.size() * sizeof( unsigned char ) );
   cudaMemcpy(mat, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
   cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
 
-  cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
 
   float grid = 0;
   float block = size;
@@ -71,6 +81,11 @@ int main()
   grayscale<<<grid,block>>>(mat,rgb_c);
 
   emboss<<<grid,block>>>(mat,mat_out, m_in.cols);
+
+  cudaEventRecord(stop, 0);
+  cudaEventSynchronize(stop);
+  cudaEventElapsedTime(&elapsed_time, start, stop);
+  std::cout << elapsed_time << "\n" << std::endl;
 
   cudaMemcpy(g.data(), mat_out, g.size() * sizeof( unsigned char ), cudaMemcpyDeviceToHost );
   

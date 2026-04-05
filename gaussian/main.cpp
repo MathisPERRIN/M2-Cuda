@@ -62,6 +62,10 @@ int main()
   compute_kernel(kernel_size, sigma, kernel, 1);
   int shift = (kernel_size - 1) / 2;
   uchar tmp;
+
+  // Début chrono
+  auto start = std::chrono::system_clock::now();
+
   cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
   cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
 
@@ -100,6 +104,12 @@ int main()
       }
     }
   }
+
+  // Fin chrono
+  auto end = std::chrono::system_clock::now();
+  auto elapsed = end - start;
+  float elapsed_float = (float)elapsed.count();
+  std::cout << elapsed_float/1000000 << '\n';
 
   cv::imwrite("out.jpg", m_out);
 
