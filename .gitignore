@@ -4,7 +4,8 @@
 *.ptx
 *.cubin
 *.fatbin
-*.jpg
+out_cu.jpg
+out.jpg
 out
 out-cu
 .vscode
