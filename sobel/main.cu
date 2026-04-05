@@ -85,6 +85,14 @@ int main(int argc, char *argv[])
   unsigned char* mat_out = nullptr;
   int* mat_temp_x = nullptr;
   int* mat_temp_y = nullptr;
+  cudaMalloc( &mat, g.size() * sizeof( unsigned char ) );
+  cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );
+  cudaMalloc( &mat_temp_x, g.size() * sizeof( int ) );
+  cudaMalloc( &mat_temp_y, g.size() * sizeof( int ) );
+  cudaMalloc( &mat_out, g.size() * sizeof( unsigned char ) );
+  
+  cudaMemcpy(mat, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
+  cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
 
   cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
 

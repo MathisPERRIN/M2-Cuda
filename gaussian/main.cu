@@ -1,4 +1,3 @@
-using namespace std;
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <chrono>
@@ -69,7 +68,7 @@ __global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, in
         value_out += kernel_c[i] * m_in_c[(y * cols + (x - shift + i)) * channels + c];
         // printf("%d %d \n", (y * cols + (x - shift + i)) * channels + c), m_in_c[(y * cols + (x - shift + i)) * channels + c];
       }
-      m_temp_c[(y * cols + (x - shift)) * channels + c] = min(max(value_out, 0.0f), 255.0f);
+      m_temp_c[(y * (cols - 2 * shift) + (x - shift)) * channels + c] = min(max(value_out, 0.0f), 255.0f);
     }
   }
   // Take a break
@@ -88,9 +87,9 @@ __global__ void gaussianY(uchar *m_temp_c, uchar *m_out_c, int rows, int cols, i
       float value_out = 0;
       for (int i = 0; i < kernel_size; i++)
       {
-        value_out += kernel_c[i] * m_temp_c[((y - shift + i) * cols + (x - shift)) * channels + c];
+        value_out += kernel_c[i] * m_temp_c[((y + i) * (cols - 2 * shift) + (x - shift)) * channels + c];
       }
-      m_out_c[((y - shift) * cols + (x - shift)) * channels + c] = min(max(value_out, 0.0f), 255.0f);
+      m_out_c[((y - shift) * (cols - 2 * shift) + (x - shift)) * channels + c] = min(max(value_out, 0.0f), 255.0f);
     }
   }
   // Get off work
@@ -116,6 +115,19 @@ int main(int argc, char *argv[])
   uchar *m_in_c, *m_temp_c, *m_out_c;
   float *kernel_c;
 
+  cudaDeviceProp prop;
+  cudaGetDeviceProperties(&prop, 0);
+  dim3 block(32, 32);
+  int w = (m_in.cols - 2 * shift);
+  int h = m_in.rows;
+  dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y); // No need for full starting image since no work done on borders
+
+  cudaEvent_t start, stop;
+  float elapsed_time;
+  cudaEventCreate(&start);
+  cudaEventCreate(&stop);
+  cudaEventRecord(start, 0);
+
   cudaMalloc(&m_in_c, in_size);
   cudaMalloc(&m_temp_c, temp_size);
   cudaMalloc(&m_out_c, out_size);
@@ -124,33 +136,23 @@ int main(int argc, char *argv[])
   cudaMemcpy(m_in_c, m_in.data, in_size, cudaMemcpyHostToDevice);
   cudaMemcpy(kernel_c, kernel, kernel_size * kernel_size * sizeof(float), cudaMemcpyHostToDevice);
 
-  cudaDeviceProp prop;
-  cudaGetDeviceProperties(&prop, 0);
-  dim3 block(32, 32);
-  int w = (m_in.cols - 2 * shift) * m_in.channels();
-  int h = m_in.rows * m_in.channels();
-  dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y); // No need for full starting image since no work done on borders
-  // printf("(%d, %d) x (%d, %d)", block.x, block.y, grid.x, grid.y);
-  cudaEvent_t start, stop;
-  float elapsed_time;
-  cudaEventCreate(&start);
-  cudaEventCreate(&stop);
-
   // Work
-  cudaEventRecord(start, 0);
   gaussianX<<<grid, block>>>(m_in_c, m_temp_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
   gaussianY<<<grid, block>>>(m_temp_c, m_out_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
-  cudaEventRecord(stop, 0);
-  cudaEventSynchronize(stop);
-  cudaEventElapsedTime(&elapsed_time, start, stop);
-  std::cout << elapsed_time << std::endl;
+
   // Profit
   cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
   cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
   cudaMemcpy(m_out.data, m_out_c, out_size, cudaMemcpyDeviceToHost);
+  // cudaMemcpy(m_temp.data, m_temp_c, temp_size, cudaMemcpyDeviceToHost);
+
+  cudaEventRecord(stop, 0);
+  cudaEventSynchronize(stop);
+  cudaEventElapsedTime(&elapsed_time, start, stop);
+  std::cout << elapsed_time << endl;
+
   cv::imwrite("out_cu.jpg", m_out);
-  cudaMemcpy(m_temp.data, m_temp_c, temp_size, cudaMemcpyDeviceToHost);
-  cv::imwrite("temp_cu.jpg", m_out);
+  // cv::imwrite("temp_cu.jpg", m_out);
 
   // Let it go
   cudaFree(m_in_c);

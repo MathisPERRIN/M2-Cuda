@@ -9,6 +9,8 @@ laplacian_gaussian/*.jpg
 grayscale/*.jpg
 image_embossing/*.jpg
 sobel/*.jpg
+out.jpg
+out-cu.jpg
 out
 out-cu
 .vscode

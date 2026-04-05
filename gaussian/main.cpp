@@ -66,9 +66,9 @@ int main(int argc, char *argv[])
 
   // Début chrono
   auto start = std::chrono::system_clock::now();
-
-  cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
-  cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
+  
+  cv::Mat m_temp = cv::Mat(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
+  cv::Mat m_out = cv::Mat(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
 
   // Gaussian X
   for (int y = 0; y < m_in.rows; y++)
@@ -87,7 +87,6 @@ int main(int argc, char *argv[])
     }
   }
 
-  cv::imwrite("temp.jpg", m_temp);
 
   // Gaussian Y
   for (int y = shift; y < m_temp.rows - shift; y++)
