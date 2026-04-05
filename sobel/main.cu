@@ -66,7 +66,7 @@ __global__ void final_op( int* mat_x, int* mat_y, unsigned char*mat_out, int row
 
 int main()
 {
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 

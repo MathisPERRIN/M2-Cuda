@@ -100,7 +100,7 @@ int main()
   int kernel_size = KERNEL_SIZE;
   float sigma = SIGMA;
 
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED);
 
   // Kernel -> Not doing it on GPU since there's a sum of all elements in the middle and it's smol and it's a one-time cost
   float kernel[kernel_size];

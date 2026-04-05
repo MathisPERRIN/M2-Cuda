@@ -21,7 +21,7 @@ __global__ void grayscale( unsigned char* mat, unsigned char*rgb)
 
 int main()
 {
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 

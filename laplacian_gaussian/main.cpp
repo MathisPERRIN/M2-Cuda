@@ -15,7 +15,7 @@ uchar grayscale(cv::Mat m_in, int x, int y)
 
 int main()
 {
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED);
   auto rgb = m_in.data;
 
   std::vector<unsigned char> g(m_in.rows * m_in.cols);

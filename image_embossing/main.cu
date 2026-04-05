@@ -37,7 +37,7 @@ __global__ void emboss( unsigned char* mat, unsigned char*mat_out, int row_size)
 
 int main()
 {
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread("n.jpg", cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 
@@ -53,7 +53,7 @@ int main()
   unsigned char* mat = nullptr;
   unsigned char* mat_out = nullptr;
   cudaMalloc( &mat, g.size() * sizeof( unsigned char ) );
-  cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );/o - at_out, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
+  cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) ), g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
   cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
 
   cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
