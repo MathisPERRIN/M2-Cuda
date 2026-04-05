@@ -2,6 +2,9 @@
 #include <vector>
 #include <chrono>
 
+#define KERNEL_SIZE 9
+#define SIGMA 5
+
 using namespace std;
 
 int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
@@ -48,24 +51,22 @@ int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
   return 0;
 }
 
-#define KERNEL_SIZE 9
-#define SIGMA 5
-
 __global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, int channels, float *kernel_c, int kernel_size, int shift)
 {
   // Get your bearings
   auto x = blockDim.x * blockIdx.x + threadIdx.x;
   auto y = blockDim.y * blockIdx.y + threadIdx.y;
-  printf("%d ", y);
   // Do the work
   if (x >= shift && x < cols - shift)
   {
+    // printf("(%d, %d) ", x, y);
     for (int c = 0; c < channels; c++)
     {
       float value_out = 0;
       for (int i = 0; i < kernel_size; i++)
       {
         value_out += kernel_c[i] * m_in_c[(y * cols + (x - shift + i)) * channels + c];
+        printf("%d %d \n", (y * cols + (x - shift + i)) * channels + c), m_in_c[(y * cols + (x - shift + i)) * channels + c];
       }
       m_temp_c[(y * cols + (x - shift)) * channels + c] = min(max(value_out, 0.0f), 255.0f);
     }
@@ -124,11 +125,11 @@ int main()
 
   cudaDeviceProp prop;
   cudaGetDeviceProperties(&prop, 0);
-  dim3 block = (32, 32);
+  dim3 block(32, 32);
   int w = (m_in.cols - 2 * shift) * m_in.channels();
   int h = m_in.rows * m_in.channels();
-  dim3 grid = ((w + block.x - 1) / block.x, (h + block.y - 1) / block.y); // No need for full starting image since no work done on borders
-
+  dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y); // No need for full starting image since no work done on borders
+  printf("(%d, %d) x (%d, %d)", block.x, block.y, grid.x, grid.y);
   cudaEvent_t start, stop;
   float elapsed_time;
   cudaEventCreate(&start);
