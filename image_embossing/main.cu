@@ -1,3 +1,4 @@
+using namespace std;
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <chrono>
@@ -35,9 +36,9 @@ __global__ void emboss( unsigned char* mat, unsigned char*mat_out, int row_size)
   mat_out[x] = mat[x_u - 1] - mat[x_d + 1] + 128;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
-  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread(argv[1], cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 
@@ -85,7 +86,7 @@ int main()
   cudaEventRecord(stop, 0);
   cudaEventSynchronize(stop);
   cudaEventElapsedTime(&elapsed_time, start, stop);
-  std::cout << elapsed_time << "\n" << std::endl;
+  std::cout << elapsed_time << std::endl;
 
   cudaMemcpy(g.data(), mat_out, g.size() * sizeof( unsigned char ), cudaMemcpyDeviceToHost );
   

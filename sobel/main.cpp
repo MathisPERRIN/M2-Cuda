@@ -12,9 +12,9 @@ uchar grayscale(cv::Mat m_in, int x, int y)
   return value;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
-  cv::Mat m_in = cv::imread("../in.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread(argv[1], cv::IMREAD_UNCHANGED);
   auto rgb = m_in.data;
 
   std::vector<unsigned char> g(m_in.rows * m_in.cols);
@@ -115,7 +115,7 @@ int main()
   auto end = std::chrono::system_clock::now();
   auto elapsed = end - start;
   float elapsed_float = (float)elapsed.count();
-  std::cout << elapsed_float/1000000 << '\n';
+  std::cout << elapsed_float/1000000 << endl;
 
 
   cv::imwrite("out.jpg", m_out);

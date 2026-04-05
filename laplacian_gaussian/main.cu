@@ -35,9 +35,9 @@ __global__ void emboss( unsigned char* mat, unsigned char*mat_out, int row_size)
   mat_out[x] = mat[x_u - 1] - mat[x_d + 1] + 128;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
-  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread(argv[1], cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 

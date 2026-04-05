@@ -1,3 +1,4 @@
+using namespace std;
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <chrono>
@@ -64,9 +65,9 @@ __global__ void final_op( int* mat_x, int* mat_y, unsigned char*mat_out, int row
   mat_out[x] = (unsigned char)fminf(sum, 255);;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
-  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED );
+  cv::Mat m_in = cv::imread(argv[1], cv::IMREAD_UNCHANGED );
   unsigned char* rgb = m_in.data;
   unsigned char* rgb_c = nullptr;
 
@@ -124,7 +125,7 @@ int main()
   cudaEventRecord(stop, 0);
   cudaEventSynchronize(stop);
   cudaEventElapsedTime(&elapsed_time, start, stop);
-  std::cout << elapsed_time << "\n" << std::endl;
+  std::cout << elapsed_time << std::endl;
   
   cv::imwrite( "out_cu.jpg", m_out );
   

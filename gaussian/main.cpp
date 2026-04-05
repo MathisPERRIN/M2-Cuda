@@ -1,3 +1,4 @@
+using namespace std;
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <chrono>
@@ -49,13 +50,13 @@ int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
 #define KERNEL_SIZE 9
 #define SIGMA 5
 
-int main()
+int main(int argc, char *argv[])
 {
 
   int kernel_size = KERNEL_SIZE;
   float sigma = SIGMA;
 
-  cv::Mat m_in = cv::imread("in.jpg", cv::IMREAD_UNCHANGED);
+  cv::Mat m_in = cv::imread(argv[1], cv::IMREAD_UNCHANGED);
 
   // Kernel
   float kernel[kernel_size];
@@ -109,7 +110,7 @@ int main()
   auto end = std::chrono::system_clock::now();
   auto elapsed = end - start;
   float elapsed_float = (float)elapsed.count();
-  std::cout << elapsed_float/1000000 << '\n';
+  std::cout << elapsed_float/1000000 << endl;
 
   cv::imwrite("out.jpg", m_out);
 
