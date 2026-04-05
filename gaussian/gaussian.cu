@@ -56,6 +56,7 @@ __global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, in
   // Get your bearings
   auto x = blockDim.x * blockIdx.x + threadIdx.x;
   auto y = blockDim.y * blockIdx.y + threadIdx.y;
+  printf("%d ", y);
   // Do the work
   if (x >= shift && x < cols - shift)
   {
@@ -123,19 +124,32 @@ int main()
 
   cudaDeviceProp prop;
   cudaGetDeviceProperties(&prop, 0);
-  int block = prop.maxThreadsPerBlock;
-  int grid = (temp_size + block - 1) / block; // No need for full starting image since no work done on borders
+  dim3 block = (32, 32);
+  int w = (m_in.cols - 2 * shift) * m_in.channels();
+  int h = m_in.rows * m_in.channels();
+  dim3 grid = ((w + block.x - 1) / block.x, (h + block.y - 1) / block.y); // No need for full starting image since no work done on borders
+
+  cudaEvent_t start, stop;
+  float elapsed_time;
+  cudaEventCreate(&start);
+  cudaEventCreate(&stop);
 
   // Work
+  cudaEventRecord(start, 0);
   gaussianX<<<grid, block>>>(m_in_c, m_temp_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
-  gaussianX<<<grid, block>>>(m_temp_c, m_out_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
-
+  gaussianY<<<grid, block>>>(m_temp_c, m_out_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
+  cudaEventRecord(stop, 0);
+  cudaEventSynchronize(stop);
+  cudaEventElapsedTime(&elapsed_time, start, stop);
+  std::cout << "Timing (ms) = " << elapsed_time << " ";
+  std::cout << std::endl;
   // Profit
   cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
+  cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
   cudaMemcpy(m_out.data, m_out_c, out_size, cudaMemcpyDeviceToHost);
   cv::imwrite("out_cu.jpg", m_out);
-  cudaMemcpy(m_out.data, m_out_c, out_size, cudaMemcpyDeviceToHost);
-  cv::imwrite("out_cu.jpg", m_out);
+  cudaMemcpy(m_temp.data, m_temp_c, temp_size, cudaMemcpyDeviceToHost);
+  cv::imwrite("temp_cu.jpg", m_out);
 
   // Let it go
   cudaFree(m_in_c);
