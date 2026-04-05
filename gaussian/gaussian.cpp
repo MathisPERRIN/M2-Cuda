@@ -62,8 +62,8 @@ int main()
   compute_kernel(kernel_size, sigma, kernel, 1);
   int shift = (kernel_size - 1) / 2;
   uchar tmp;
-  cv::Mat m_temp = cv::Mat::zeros(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
-  cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
+  cv::Mat m_temp = cv::Mat(m_in.rows, m_in.cols - 2 * shift, CV_8UC3);
+  cv::Mat m_out = cv::Mat(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);
 
   // Gaussian X
   for (int y = 0; y < m_in.rows; y++)
