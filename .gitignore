@@ -4,8 +4,11 @@
 *.ptx
 *.cubin
 *.fatbin
-out_cu.jpg
-out.jpg
+gaussian/*.jpg
+laplacian_gaussian/*.jpg
+grayscale/*.jpg
+image_embossing/*.jpg
+sobel/*.jpg
 out
 out-cu
 .vscode
