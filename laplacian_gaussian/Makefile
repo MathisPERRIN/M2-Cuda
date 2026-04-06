@@ -8,7 +8,7 @@ main: main.cpp
 
 main-cu: main.cu
 	nvcc $(NVFLAGS) -o out-cu $< $(LDLIBS)
-
+	
 all: main main-cu
 
 .PHONY: clean

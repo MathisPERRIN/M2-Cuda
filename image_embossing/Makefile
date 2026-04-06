@@ -6,10 +6,19 @@ LDLIBS=`pkg-config --libs opencv4`
 main: main.cpp
 	$(CXX) $(CXXFLAGS) -o out $< $(LDLIBS)
 
+main-opti: main-opti.cpp
+	nvcc $(NVFLAGS) -o out-opti $< $(LDLIBS)
+
+main-opti-full: main-opti-full.cpp
+	nvcc $(NVFLAGS) -o out-opti-full $< $(LDLIBS)
+
 main-cu: main.cu
 	nvcc $(NVFLAGS) -o out-cu $< $(LDLIBS)
 
-all: main main-cu
+main-cu-opti: main-opti.cu
+	nvcc $(NVFLAGS) -o out-cu-opti $< $(LDLIBS)
+
+all: main main-cu main-opti main-opti-full main-cu-opti
 
 .PHONY: clean
 

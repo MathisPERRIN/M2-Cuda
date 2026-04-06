@@ -3,7 +3,6 @@ using namespace std;
 #include <vector>
 #include <chrono>
 
-using namespace std;
 
 __global__ void grayscale( unsigned char* mat, unsigned char*rgb)
 {
