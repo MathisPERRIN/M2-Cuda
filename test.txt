@@ -1,0 +1,90 @@
+image_embossing cpu in-small.jpg
+0.840189
+0.85633
+0.80386
+0.842518
+0.810794
+image_embossing cpu in.jpg
+32.2926
+33.2443
+33.1898
+33.0118
+38.8453
+image_embossing cpu in-big.jpg
+239.701
+235.727
+290.933
+236.073
+226.432
+image_embossing gpu in-small.jpg
+0.236544
+0.257024
+0.467968
+0.233472
+0.217952
+image_embossing gpu in.jpg
+1.92922
+1.98861
+4.25165
+3.27373
+3.95674
+image_embossing gpu in-big.jpg
+16.642
+12.0586
+12.0596
+19.0165
+11.948
+image_embossing opti in-small.jpg
+0.867735
+0.873182
+0.809606
+1.35495
+0.958066
+image_embossing opti in.jpg
+34.7355
+33.2117
+31.115
+31.5421
+33.039
+image_embossing opti in-big.jpg
+223.75
+218.487
+225.026
+226.304
+227.982
+image_embossing opti-full in-small.jpg
+0.102879
+0.107683
+0.07659
+0.073837
+0.136753
+image_embossing opti-full in.jpg
+0.72928
+1.34327
+1.66114
+1.22104
+1.38184
+image_embossing opti-full in-big.jpg
+4.06995
+3.86827
+6.60707
+3.93597
+5.66794
+image_embossing gpu-opti in-small.jpg
+0.398336
+0.216992
+0.177152
+0.253792
+0.280576
+image_embossing gpu-opti in.jpg
+2.60493
+0.75264
+0.708608
+1.58618
+1.43053
+image_embossing gpu-opti in-big.jpg
+4.18198
+4.79744
+5.64224
+3.71507
+3.61574

@@ -1,11 +1,12 @@
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <chrono>
+using namespace std;
 
 #define KERNEL_SIZE 9
 #define SIGMA 5
 
-using namespace std;
+__constant__ float kernel_c[KERNEL_SIZE * KERNEL_SIZE];
 
 int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
 {
@@ -51,7 +52,7 @@ int compute_kernel(int size, float sigma, float *out_kernel, int dim = 2)
   return 0;
 }
 
-__global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, int channels, float *kernel_c, int kernel_size, int shift)
+__global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, int channels, int kernel_size, int shift)
 {
   // Get your bearings
   auto x = blockDim.x * blockIdx.x + threadIdx.x;
@@ -74,7 +75,7 @@ __global__ void gaussianX(uchar *m_in_c, uchar *m_temp_c, int rows, int cols, in
   // Take a break
 }
 
-__global__ void gaussianY(uchar *m_temp_c, uchar *m_out_c, int rows, int cols, int channels, float *kernel_c, int kernel_size, int shift)
+__global__ void gaussianY(uchar *m_temp_c, uchar *m_out_c, int rows, int cols, int channels, int kernel_size, int shift)
 {
   // Check your mails
   auto x = blockDim.x * blockIdx.x + threadIdx.x;
@@ -113,7 +114,6 @@ int main(int argc, char *argv[])
 
   // Prepare GPU
   uchar *m_in_c, *m_temp_c, *m_out_c;
-  float *kernel_c;
 
   cudaDeviceProp prop;
   cudaGetDeviceProperties(&prop, 0);
@@ -131,14 +131,13 @@ int main(int argc, char *argv[])
   cudaMalloc(&m_in_c, in_size);
   cudaMalloc(&m_temp_c, temp_size);
   cudaMalloc(&m_out_c, out_size);
-  cudaMalloc(&kernel_c, kernel_size * kernel_size * sizeof(float));
 
   cudaMemcpy(m_in_c, m_in.data, in_size, cudaMemcpyHostToDevice);
-  cudaMemcpy(kernel_c, kernel, kernel_size * kernel_size * sizeof(float), cudaMemcpyHostToDevice);
+  cudaMemcpyToSymbol(kernel_c, kernel, kernel_size * kernel_size * sizeof(float), cudaMemcpyHostToDevice);
 
   // Work
-  gaussianX<<<grid, block>>>(m_in_c, m_temp_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
-  gaussianY<<<grid, block>>>(m_temp_c, m_out_c, m_in.rows, m_in.cols, m_in.channels(), kernel_c, kernel_size, shift);
+  gaussianX<<<grid, block>>>(m_in_c, m_temp_c, m_in.rows, m_in.cols, m_in.channels(), kernel_size, shift);
+  gaussianY<<<grid, block>>>(m_temp_c, m_out_c, m_in.rows, m_in.cols, m_in.channels(), kernel_size, shift);
 
   // Profit
   cv::Mat m_out = cv::Mat::zeros(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC3);

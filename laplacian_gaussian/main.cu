@@ -4,82 +4,136 @@
 
 using namespace std;
 
-__global__ void grayscale( unsigned char* mat, unsigned char*rgb)
+#define KERNEL_SIZE 9
+#define SIGMA 5
+
+__constant__ float kernel_c[KERNEL_SIZE * KERNEL_SIZE];
+
+__global__ void grayscale(uchar *grey, uchar *rgb, int cols)
 {
-  auto tid = threadIdx.x;
-  auto tbdim = blockDim.x;
-  auto tbid = blockIdx.x;
+  auto x = blockDim.x * blockIdx.x + threadIdx.x;
+  auto y = blockDim.y * blockIdx.y + threadIdx.y;
+  auto i = y * cols + x;
 
-  int x = tbdim * tbid + tid;
-
-  mat[x] = (307*rgb[3*x]
-  +604*rgb[3*x+1]
-  +113*rgb[3*x+2]
-  )/1024;
+  grey[i] = (307 * rgb[3 * i] + 604 * rgb[3 * i + 1] + 113 * rgb[3 * i + 2]) / 1024;
+  // printf("%d %d %d %d %d\n", i, rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2], grey[i]);
 }
 
-__global__ void emboss( unsigned char* mat, unsigned char*mat_out, int row_size)
+__global__ void LoG(uchar *m_in_c, uchar *m_out_c, int rows_out, int cols_out, int shift)
 {
-  auto tid = threadIdx.x;
-  auto tbdim = blockDim.x;
-  auto tbid = blockIdx.x;
+  // Get your bearings
+  auto x = blockDim.x * blockIdx.x + threadIdx.x;
+  auto y = blockDim.y * blockIdx.y + threadIdx.y;
+  // Do the work
 
-  int x = tbdim * tbid + tid;
-  int x_u = x - row_size;
-  int x_d = x + row_size;
+  float value_out = 0;
+  if (x < cols_out && y < rows_out) {
+    for (int ky = 0; ky < KERNEL_SIZE; ky++) {
+      for (int kx = 0; kx < KERNEL_SIZE; kx++) {
+        int a = kernel_c[ky * KERNEL_SIZE + kx];
+        int b = (y - shift + ky) * (cols_out + 2 * shift) + (x - shift + kx);
+        int c = m_in_c[b];
+        value_out +=  a*c;
+      }
+    }
+  }
 
-  // KERNEL
-  // 1,0,0,
-  // 0,0,0,
-  // 0,0,-1
-  mat_out[x] = mat[x_u - 1] - mat[x_d + 1] + 128;
+  m_out_c[(y - shift) * cols_out + (x - shift)] = min(max(value_out, 0.0f), 255.0f);
+}
+// Take a break
+
+int compute_kernel(int size, float sigma, float *out_kernel)
+{
+  int start = -(size - 1) / 2;
+  float sum = 0.;
+  for (int y = 0; y < size; y++)
+  {
+    for (int x = 0; x < size; x++)
+    {
+      float local = (start + x) * (start + x) + (start + y) * (start + y);
+      local /= (2 * sigma * sigma);
+      out_kernel[y * size + x] = (1 - local) * exp(-local);
+      sum += out_kernel[y * size + x];
+    }
+  }
+  for (int y = 0; y < size; y++)
+  {
+    for (int x = 0; x < size; x++)
+    {
+      out_kernel[y * size + x] /= sum;
+    }
+  }
+  return 0;
 }
 
 int main(int argc, char *argv[])
 {
+  int kernel_size = KERNEL_SIZE;
+  float sigma = SIGMA;
+
   cv::Mat m_in = cv::imread(argv[1], cv::IMREAD_UNCHANGED );
-  unsigned char* rgb = m_in.data;
-  unsigned char* rgb_c = nullptr;
 
-  
-  size_t const rows = m_in.rows;
-  size_t const cols = m_in.cols;
-  cout << "m_in.rows" << m_in.rows << endl;
-  cout << "m_in.cols" << m_in.cols << endl;
-  size_t const size = rows * cols;
+  // Kernel
+  float kernel[kernel_size * kernel_size];
+  compute_kernel(kernel_size, sigma, kernel);
 
-  cudaDeviceProp prop;
-  cudaGetDeviceProperties(&prop, 0);
+  int shift = (kernel_size - 1) / 2;
+  int in_size = m_in.rows * m_in.cols * m_in.channels() * sizeof(uchar);
+  int grey_size = m_in.rows * m_in.cols * sizeof(uchar);
+  int out_size = (m_in.rows - 2 * shift) * (m_in.cols - 2 * shift) * sizeof(uchar);
 
-  std::vector< unsigned char > g( size );
-  unsigned char* mat = nullptr;
-  unsigned char* mat_out = nullptr;
-  cudaMalloc( &mat, g.size() * sizeof( unsigned char ) );
-  cudaMalloc( &rgb_c, 3 * g.size() * sizeof( unsigned char ) );
-  cudaMalloc( &mat_out, g.size() * sizeof( unsigned char ) );
-  cudaMemcpy(mat, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
-  cudaMemcpy(mat_out, g.data(), g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
-  cudaMemcpy(rgb_c, rgb, 3 * g.size() * sizeof( unsigned char ), cudaMemcpyHostToDevice );
+  // Prepare GPU
+  uchar *m_in_c, *m_grey_c, *m_out_c;
 
-  cv::Mat m_out( rows, cols, CV_8UC1, g.data() );
+  dim3 block(32, 32);
+  dim3 grid((m_in.cols + block.x - 1) / block.x, (m_in.rows + block.y - 1) / block.y);
 
-  float grid = 0;
-  float block = size;
-  while (block > prop.maxThreadsPerBlock)
-  {
-    block -= prop.maxThreadsPerBlock;
-    grid++;
-  }
-  
-  grayscale<<<grid,block>>>(mat,rgb_c);
+  cudaEvent_t start, stop;
+  float elapsed_time;
+  cudaEventCreate(&start);
+  cudaEventCreate(&stop);
+  cudaEventRecord(start, 0);
 
+  cudaMalloc(&m_in_c, in_size);
+  cudaMalloc(&m_grey_c, grey_size);
+  cudaMalloc(&m_out_c, out_size);
 
+  cudaMemcpy(m_in_c, m_in.data, in_size, cudaMemcpyHostToDevice);
+  cudaMemcpyToSymbol(kernel_c, kernel, kernel_size * kernel_size * sizeof(float), cudaMemcpyHostToDevice);
 
-  emboss<<<grid,block>>>(mat,mat_out, m_in.cols);
+  // Work
+  printf("ok here \n");
+  grayscale<<<grid, block>>>(m_grey_c, m_in_c, m_in.cols);
+  cudaDeviceSynchronize();
+  cv::Mat m_grey = cv::Mat(m_in.rows, m_in.cols, CV_8UC1);
+  cudaMemcpy(m_grey.data, m_grey_c, grey_size, cudaMemcpyDeviceToHost);
+  printf("ok here \n");
+  cudaDeviceSynchronize();
+  LoG<<<grid, block>>>(m_grey_c, m_out_c, (m_in.rows - 2 * shift), (m_in.cols - 2 * shift), shift);
+  cudaDeviceSynchronize();
+  printf("ok here \n");
 
-  cudaMemcpy(g.data(), mat_out, g.size() * sizeof( unsigned char ), cudaMemcpyDeviceToHost );
-  
-  cv::imwrite( "out_cu.jpg", m_out );
-  
+  // Profit
+  cv::Mat m_out = cv::Mat(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC1);
+  cudaMemcpy(m_out.data, m_out_c, out_size, cudaMemcpyDeviceToHost);
+
+  cv::Mat m_gray = cv::Mat(m_in.rows, m_in.cols, CV_8UC1);
+  cudaMemcpy(m_grey.data, m_grey_c, grey_size, cudaMemcpyDeviceToHost);
+
+  cudaEventRecord(stop, 0);
+  cudaEventSynchronize(stop);
+  cudaEventElapsedTime(&elapsed_time, start, stop);
+  std::cout /* << "Timing (ms) = " */ << elapsed_time << " ";
+  std::cout << std::endl;
+  cv::imwrite("gray_cu.jpg", m_grey);
+
+  cv::imwrite("out_cu.jpg", m_out);
+
+  // Let it go
+  cudaFree(m_in_c);
+  cudaFree(m_grey_c);
+  cudaFree(m_out_c);
+  cudaFree(kernel_c);
+
   return 0;
 }
