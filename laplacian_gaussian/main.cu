@@ -25,17 +25,20 @@ __global__ void LoG(uchar *m_in_c, uchar *m_out_c, int rows_out, int cols_out, i
   auto x = blockDim.x * blockIdx.x + threadIdx.x;
   auto y = blockDim.y * blockIdx.y + threadIdx.y;
   // Do the work
-  // printf("(%d, %d) ", x, y);
 
   float value_out = 0;
-  // printf("ok in here \n");
-  if (x < cols_out && y < rows_out)
-    for (int ky = 0; ky < KERNEL_SIZE; ky++)
-      for (int kx = 0; kx < KERNEL_SIZE; kx++)
-        value_out += kernel_c[ky * KERNEL_SIZE + kx] * m_in_c[(y - shift + ky) * (cols_out + 2 * shift) + (x - shift + kx)];
-  printf("%d %d \n", (y - shift) * cols_out + (x - shift), value_out);
+  if (x < cols_out && y < rows_out) {
+    for (int ky = 0; ky < KERNEL_SIZE; ky++) {
+      for (int kx = 0; kx < KERNEL_SIZE; kx++) {
+        int a = kernel_c[ky * KERNEL_SIZE + kx];
+        int b = (y - shift + ky) * (cols_out + 2 * shift) + (x - shift + kx);
+        int c = m_in_c[b];
+        value_out +=  a*c;
+      }
+    }
+  }
 
-  // m_out_c[(y - shift) * cols_out + (x - shift)] = min(max(value_out, 0.0f), 255.0f);
+  m_out_c[(y - shift) * cols_out + (x - shift)] = min(max(value_out, 0.0f), 255.0f);
 }
 // Take a break
 
@@ -114,15 +117,17 @@ int main()
   cv::Mat m_out = cv::Mat(m_in.rows - 2 * shift, m_in.cols - 2 * shift, CV_8UC1);
   cudaMemcpy(m_out.data, m_out_c, out_size, cudaMemcpyDeviceToHost);
 
+  cv::Mat m_gray = cv::Mat(m_in.rows, m_in.cols, CV_8UC1);
+  cudaMemcpy(m_grey.data, m_grey_c, grey_size, cudaMemcpyDeviceToHost);
+
   cudaEventRecord(stop, 0);
   cudaEventSynchronize(stop);
   cudaEventElapsedTime(&elapsed_time, start, stop);
   std::cout /* << "Timing (ms) = " */ << elapsed_time << " ";
   std::cout << std::endl;
+  cv::imwrite("gray_cu.jpg", m_grey);
 
-  cv::imwrite("grey_cu.jpg", m_out);
   cv::imwrite("out_cu.jpg", m_out);
-  // cv::imwrite("temp_cu.jpg", m_out);
 
   // Let it go
   cudaFree(m_in_c);
