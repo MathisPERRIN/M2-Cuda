@@ -3,7 +3,7 @@
 #include <vector>
 #include <chrono>
 
-#define KERNEL_SIZE 11
+#define KERNEL_SIZE 9
 #define SIGMA 1.8
 
 int compute_kernel(int size, float sigma, float *out_kernel)
